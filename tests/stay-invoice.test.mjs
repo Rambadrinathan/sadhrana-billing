@@ -65,22 +65,29 @@ function priceNights({ villa, checkIn, checkOut, forcePeak, peakFrom, peakTo }) 
 function buildStayLines(o) {
   const p = priceNights(o);
   const card = RATE_CARD.villas[o.villa];
-  let amount = p.total, extraBedTotal = 0;
+  const room = p.total;
+  let extraBedTotal = 0;
+  const agreed = Number(o.extraBedAmount) > 0 ? Math.round(Number(o.extraBedAmount) * 100) / 100 : null;
   const beds = Math.max(0, Number(o.extraBeds) || 0);
-  if (beds > 0) {
+  if (agreed) extraBedTotal = agreed;
+  else if (beds > 0) {
     const per = card.bedrooms > 5 ? RATE_CARD.extraBedAbove5 : RATE_CARD.extraBed5AndBelow;
     extraBedTotal = per * beds * p.count;
-    amount += extraBedTotal;
   }
-  const tax = Math.round(((amount * ACCOM.gstPct) / 100) * 100) / 100;
+  const lines = [{
+    description: ACCOM.particulars, qty: 1, rate_inr: room,
+    gst_pct: ACCOM.gstPct, hsn_sac: ACCOM.hsnSac,
+  }];
+  if (extraBedTotal > 0) {
+    lines.push({ description: "EXTRA BED", qty: 1, rate_inr: extraBedTotal, gst_pct: 18, hsn_sac: "997212" });
+  }
+  const taxable = Math.round((room + extraBedTotal) * 100) / 100;
+  const lineTax = (base) => Math.round(((base * 18) / 100) * 100) / 100;
+  const tax = Math.round((lineTax(room) + (extraBedTotal > 0 ? lineTax(extraBedTotal) : 0)) * 100) / 100;
   return {
-    lines: [{
-      description: ACCOM.particulars, qty: 1, rate_inr: amount,
-      gst_pct: ACCOM.gstPct, hsn_sac: ACCOM.hsnSac,
-    }],
-    nights: p.nights, nightCount: p.count, roomTotal: p.total,
-    extraBedTotal, taxableValue: amount, taxTotal: tax,
-    grandTotal: Math.round((amount + tax) * 100) / 100,
+    lines, nights: p.nights, nightCount: p.count, roomTotal: room,
+    extraBedTotal, taxableValue: taxable, taxTotal: tax,
+    grandTotal: Math.round((taxable + tax) * 100) / 100,
   };
 }
 
@@ -154,9 +161,30 @@ t("2 beds x 2 nights at the <=5 bedroom rate", () =>
   assert.equal(beds.extraBedTotal, 3800 * 2 * 2));
 t("extra beds are inside the taxable value", () =>
   assert.equal(beds.taxableValue, beds.roomTotal + beds.extraBedTotal));
-t("still one ledger line", () => assert.equal(beds.lines.length, 1));
-t("zero beds adds nothing", () =>
-  assert.equal(buildStayLines({ villa: "Kerala House", checkIn: "2026-08-03", checkOut: "2026-08-04" }).extraBedTotal, 0));
+t("the room line stays the room only", () =>
+  assert.equal(beds.lines[0].rate_inr, beds.roomTotal));
+t("the extra bed is its own line at 18%", () => {
+  assert.equal(beds.lines.length, 2);
+  assert.equal(beds.lines[1].description, "EXTRA BED");
+  assert.equal(beds.lines[1].rate_inr, 3800 * 2 * 2);
+  assert.equal(beds.lines[1].gst_pct, 18);
+});
+t("zero beds adds nothing and stays one line", () => {
+  const none = buildStayLines({ villa: "Kerala House", checkIn: "2026-08-03", checkOut: "2026-08-04" });
+  assert.equal(none.extraBedTotal, 0);
+  assert.equal(none.lines.length, 1);
+});
+t("a typed extra-bed amount replaces the rate card and is not multiplied", () => {
+  const agreed = buildStayLines({
+    villa: "Kerala House", checkIn: "2026-08-03", checkOut: "2026-08-05",
+    extraBeds: 2, extraBedAmount: 3272,
+  });
+  assert.equal(agreed.extraBedTotal, 3272);
+  assert.equal(agreed.lines[1].rate_inr, 3272);
+  assert.equal(agreed.lines[0].rate_inr, 20900 * 2);
+  assert.equal(agreed.taxTotal, Math.round(41800 * 0.18 * 100) / 100 + 588.96);
+  assert.equal(agreed.grandTotal, 41800 + 3272 + agreed.taxTotal);
+});
 
 console.log("\n" + passed + " passed");
 

@@ -23,6 +23,7 @@ export async function GET(request) {
       checkIn: p.get("check_in"),
       checkOut: p.get("check_out"),
       extraBeds: Number(p.get("extra_beds")) || 0,
+      extraBedAmount: Number(p.get("extra_bed_amount")) || null,
       forcePeak: p.get("peak") === "1",
       nightlyRate: Number(p.get("nightly_rate")) || null,
       totalOverride: Number(p.get("total_override")) || null,
@@ -54,6 +55,7 @@ export async function POST(request) {
       checkIn: body.check_in,
       checkOut: body.check_out,
       extraBeds: Number(body.extra_beds) || 0,
+      extraBedAmount: Number(body.extra_bed_amount) || null,
       forcePeak: body.peak === true || body.peak === "1",
       // The operator's own agreed pricing. Real bookings are negotiated, so the
       // rate card is a starting point. Still priced SERVER-side from these

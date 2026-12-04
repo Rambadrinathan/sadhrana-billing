@@ -22,6 +22,7 @@ export default function StayInvoicePage() {
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [extraBeds, setExtraBeds] = useState("0");
+  const [extraBedAmount, setExtraBedAmount] = useState("");
   const [peak, setPeak] = useState(false);
   // Munish's own agreed pricing. Real bookings are negotiated, so the rate
   // card is a starting point, not the final word.
@@ -63,6 +64,7 @@ export default function StayInvoicePage() {
       check_in: checkIn,
       check_out: checkOut,
       extra_beds: String(Number(extraBeds) || 0),
+      extra_bed_amount: String(Number(extraBedAmount) || 0),
       peak: peak ? "1" : "0",
       nightly_rate: String(Number(nightlyRate) || 0),
       total_override: String(Number(totalOverride) || 0),
@@ -82,7 +84,7 @@ export default function StayInvoicePage() {
     } catch (e) {
       setQuoteErr(e.message || "Could not price this stay");
     }
-  }, [villa, checkIn, checkOut, extraBeds, peak, nightlyRate, totalOverride, extraCharges, extraNote]);
+  }, [villa, checkIn, checkOut, extraBeds, extraBedAmount, peak, nightlyRate, totalOverride, extraCharges, extraNote]);
 
   useEffect(() => {
     loadQuote();
@@ -112,6 +114,7 @@ export default function StayInvoicePage() {
           check_in: checkIn,
           check_out: checkOut,
           extra_beds: Number(extraBeds) || 0,
+          extra_bed_amount: Number(extraBedAmount) || null,
           peak,
           nightly_rate: Number(nightlyRate) || null,
           total_override: Number(totalOverride) || null,
@@ -181,6 +184,25 @@ export default function StayInvoicePage() {
               inputMode="numeric"
               placeholder="0"
             />
+          </div>
+          <div className="field">
+            <label>Extra bed amount (₹ before GST)</label>
+            <input
+              value={extraBedAmount}
+              onChange={(e) => setExtraBedAmount(e.target.value)}
+              inputMode="decimal"
+              placeholder="blank = rate card"
+            />
+            <div className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>
+              Type the price you agreed. GST 18% is added on it. Leave this blank
+              and each bed is charged at the rate card, ₹
+              {(
+                (RATE_CARD.villas[villa]?.bedrooms > 5
+                  ? RATE_CARD.extraBedAbove5
+                  : RATE_CARD.extraBed5AndBelow) || 0
+              ).toLocaleString("en-IN")}{" "}
+              a night.
+            </div>
           </div>
           <div className="field">
             <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -310,17 +332,33 @@ export default function StayInvoicePage() {
               </div>
             ) : null}
             {quote.extraBedTotal > 0 ? (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  fontSize: "0.88rem",
-                  padding: "3px 0",
-                }}
-              >
-                <span>Extra beds</span>
-                <span>{formatInr(quote.extraBedTotal)}</span>
-              </div>
+              <>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: "0.88rem",
+                    padding: "3px 0",
+                  }}
+                >
+                  <span>
+                    Extra bed {quote.extraBedAgreed ? "(your price)" : "(rate card)"}
+                  </span>
+                  <span>{formatInr(quote.extraBedTotal)}</span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: "0.88rem",
+                    padding: "3px 0",
+                  }}
+                  className="muted"
+                >
+                  <span>GST 18% on the extra bed</span>
+                  <span>{formatInr(quote.extraBedTax)}</span>
+                </div>
+              </>
             ) : null}
             <hr style={{ border: 0, borderTop: "1px solid #E6E9E3", margin: "8px 0" }} />
             <div style={{ display: "flex", justifyContent: "space-between" }}>
