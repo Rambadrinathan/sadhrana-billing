@@ -194,6 +194,26 @@ export default function HomePage() {
           </p>
         </Link>
 
+        <Link
+          href="/bills/event"
+          className="card"
+          style={{
+            display: "block",
+            marginBottom: 14,
+            background: "var(--green-soft, #e8f5ee)",
+            border: "2px solid var(--green, #1a5c3a)",
+            textDecoration: "none",
+            color: "inherit",
+          }}
+        >
+          <div style={{ fontWeight: 800, fontSize: "1.1rem", color: "var(--green, #1a5c3a)" }}>
+            EVENT BILL — a function
+          </div>
+          <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.9rem" }}>
+            One charge you type · GST 18% · same series as the room bill
+          </p>
+        </Link>
+
         {/* Staff see Bills + Purchases only. Owner sees the full module. */}
         {isAdmin ? (
           <div

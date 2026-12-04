@@ -244,21 +244,28 @@ export default function StayInvoicePage() {
             />
           </div>
           <div className="field">
-            <label>Other charges (₹)</label>
+            <label>Other charges (₹ before GST)</label>
             <input
               value={extraCharges}
               onChange={(e) => setExtraCharges(e.target.value)}
               inputMode="decimal"
               placeholder="0"
             />
+            <div className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>
+              An event, a bonfire, transport. GST 18% is added on this amount.
+              It prints as its own line.
+            </div>
           </div>
           <div className="field">
-            <label>What are the other charges for?</label>
+            <label>Printed on the invoice as</label>
             <input
               value={extraNote}
               onChange={(e) => setExtraNote(e.target.value)}
-              placeholder="e.g. bonfire, transport, extra meals"
+              placeholder="EVENT"
             />
+            <div className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>
+              Leave this blank and the line says EVENT.
+            </div>
           </div>
           {nightlyRate && totalOverride ? (
             <div style={{ fontSize: "0.8rem", color: "#C2562A", fontWeight: 600 }}>
@@ -319,17 +326,31 @@ export default function StayInvoicePage() {
               </div>
             ) : null}
             {quote.extraCharges > 0 ? (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  fontSize: "0.88rem",
-                  padding: "3px 0",
-                }}
-              >
-                <span>{quote.extraChargesNote || "Other charges"}</span>
-                <span>{formatInr(quote.extraCharges)}</span>
-              </div>
+              <>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: "0.88rem",
+                    padding: "3px 0",
+                  }}
+                >
+                  <span>{quote.extraLineDescription || "EVENT"}</span>
+                  <span>{formatInr(quote.extraCharges)}</span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: "0.88rem",
+                    padding: "3px 0",
+                  }}
+                  className="muted"
+                >
+                  <span>GST 18% on this line</span>
+                  <span>{formatInr(quote.extraChargesTax || 0)}</span>
+                </div>
+              </>
             ) : null}
             {quote.extraBedTotal > 0 ? (
               <>
