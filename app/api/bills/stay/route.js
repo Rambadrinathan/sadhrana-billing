@@ -2,6 +2,7 @@ import { createBill } from "@/lib/bills";
 import { buildStayLines, priceNights } from "@/lib/stay-invoice";
 import { generateAndStoreInvoicePdf } from "@/lib/invoice-store";
 import { isAuthed, getStaffName } from "@/lib/auth";
+import { parseAmount } from "@/lib/amount-input";
 
 export const dynamic = "force-dynamic";
 
@@ -23,11 +24,11 @@ export async function GET(request) {
       checkIn: p.get("check_in"),
       checkOut: p.get("check_out"),
       extraBeds: Number(p.get("extra_beds")) || 0,
-      extraBedAmount: Number(p.get("extra_bed_amount")) || null,
+      extraBedAmount: parseAmount(p.get("extra_bed_amount")) || null,
       forcePeak: p.get("peak") === "1",
-      nightlyRate: Number(p.get("nightly_rate")) || null,
-      totalOverride: Number(p.get("total_override")) || null,
-      extraCharges: Number(p.get("extra_charges")) || 0,
+      nightlyRate: parseAmount(p.get("nightly_rate")) || null,
+      totalOverride: parseAmount(p.get("total_override")) || null,
+      extraCharges: parseAmount(p.get("extra_charges")) || 0,
       extraChargesNote: p.get("extra_note") || "",
     });
     return Response.json(quote);
@@ -55,14 +56,14 @@ export async function POST(request) {
       checkIn: body.check_in,
       checkOut: body.check_out,
       extraBeds: Number(body.extra_beds) || 0,
-      extraBedAmount: Number(body.extra_bed_amount) || null,
+      extraBedAmount: parseAmount(body.extra_bed_amount) || null,
       forcePeak: body.peak === true || body.peak === "1",
       // The operator's own agreed pricing. Real bookings are negotiated, so the
       // rate card is a starting point. Still priced SERVER-side from these
       // inputs — the browser never posts a finished total.
-      nightlyRate: Number(body.nightly_rate) || null,
-      totalOverride: Number(body.total_override) || null,
-      extraCharges: Number(body.extra_charges) || 0,
+      nightlyRate: parseAmount(body.nightly_rate) || null,
+      totalOverride: parseAmount(body.total_override) || null,
+      extraCharges: parseAmount(body.extra_charges) || 0,
       extraChargesNote: body.extra_note || "",
     });
 
@@ -80,7 +81,7 @@ export async function POST(request) {
       source: body.source || "web",
       gst_applied: body.gst_applied !== false,
       created_by: body.created_by || getStaffName() || null,
-      amount_paid: Number(body.amount_paid) || 0,
+      amount_paid: parseAmount(body.amount_paid) || 0,
       buyer_company: body.buyer_company || null,
       buyer_gstin: body.buyer_gstin || null,
       buyer_address: body.buyer_address || null,

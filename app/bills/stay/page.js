@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RATE_CARD, formatInr } from "@/lib/config";
 import { validateGstin } from "@/lib/gstin";
+import { parseAmount, amountProblem } from "@/lib/amount-input";
 import BrandHeader from "@/components/BrandHeader";
 
 const VILLA_KEYS = Object.keys(RATE_CARD.villas);
@@ -14,7 +15,8 @@ const VILLA_KEYS = Object.keys(RATE_CARD.villas);
  *
  * The night-by-night quote is fetched from the server before anything is saved,
  * so the operator sees exactly which nights were charged at which rate. The
- * browser never posts a total; the rate card decides.
+ * browser never posts a total: the server prices it from the rate card, or from
+ * the agreed rate Munish types in, which always wins.
  */
 export default function StayInvoicePage() {
   const router = useRouter();
@@ -64,11 +66,11 @@ export default function StayInvoicePage() {
       check_in: checkIn,
       check_out: checkOut,
       extra_beds: String(Number(extraBeds) || 0),
-      extra_bed_amount: String(Number(extraBedAmount) || 0),
+      extra_bed_amount: String(parseAmount(extraBedAmount) || 0),
       peak: peak ? "1" : "0",
-      nightly_rate: String(Number(nightlyRate) || 0),
-      total_override: String(Number(totalOverride) || 0),
-      extra_charges: String(Number(extraCharges) || 0),
+      nightly_rate: String(parseAmount(nightlyRate) || 0),
+      total_override: String(parseAmount(totalOverride) || 0),
+      extra_charges: String(parseAmount(extraCharges) || 0),
       extra_note: extraNote,
     });
     try {
@@ -95,6 +97,14 @@ export default function StayInvoicePage() {
     if (!guestName.trim()) return setError("Enter the guest name");
     if (!checkIn || !checkOut) return setError("Enter check-in and check-out dates");
     if (!quote) return setError(quoteErr || "Price the stay first");
+    const unreadable = [
+      ["Agreed rate per night", nightlyRate],
+      ["Agreed total", totalOverride],
+      ["Extra bed price", extraBedAmount],
+      ["Other charges", extraCharges],
+      ["Advance", advance],
+    ].find(([, v]) => amountProblem(v));
+    if (unreadable) return setError(`${unreadable[0]}: ${amountProblem(unreadable[1])}`);
     if (isB2b) {
       if (!buyerCompany.trim()) {
         return setError("Company booking: enter the company name to bill to");
@@ -114,17 +124,17 @@ export default function StayInvoicePage() {
           check_in: checkIn,
           check_out: checkOut,
           extra_beds: Number(extraBeds) || 0,
-          extra_bed_amount: Number(extraBedAmount) || null,
+          extra_bed_amount: parseAmount(extraBedAmount) || null,
           peak,
-          nightly_rate: Number(nightlyRate) || null,
-          total_override: Number(totalOverride) || null,
-          extra_charges: Number(extraCharges) || 0,
+          nightly_rate: parseAmount(nightlyRate) || null,
+          total_override: parseAmount(totalOverride) || null,
+          extra_charges: parseAmount(extraCharges) || 0,
           extra_note: extraNote.trim() || null,
           guest_name: guestName.trim(),
           guest_phone: guestPhone.trim() || null,
           guest_email: guestEmail.trim() || null,
           notes: notes.trim() || null,
-          amount_paid: Number(advance) > 0 ? Number(advance) : 0,
+          amount_paid: parseAmount(advance) || 0,
           buyer_company: isB2b ? buyerCompany.trim() || null : null,
           buyer_gstin: isB2b ? buyerGstin.trim() || null : null,
           buyer_address: isB2b ? buyerAddress.trim() || null : null,
@@ -222,8 +232,9 @@ export default function StayInvoicePage() {
         <div className="card">
           <div style={{ fontWeight: 800, marginBottom: 2 }}>Pricing</div>
           <div className="muted" style={{ fontSize: "0.8rem", marginBottom: 10 }}>
-            Leave blank to use the rate card. Fill either one if a different price
-            was agreed — the rack rate is still recorded for comparison.
+            Leave blank to use the rate card. Fill either one with whatever price was
+            agreed — higher or lower than the card, no limit. GST 18% goes on top.
+            Commas are fine (1,00,000).
           </div>
           <div className="field">
             <label>Agreed rate per night (₹)</label>
@@ -233,6 +244,11 @@ export default function StayInvoicePage() {
               inputMode="decimal"
               placeholder="blank = rate card"
             />
+            {amountProblem(nightlyRate) ? (
+              <div style={{ fontSize: "0.78rem", color: "#C2562A", fontWeight: 600, marginTop: 4 }}>
+                {amountProblem(nightlyRate)}
+              </div>
+            ) : null}
           </div>
           <div className="field">
             <label>Or agreed total for the stay (₹, before GST)</label>
@@ -242,6 +258,11 @@ export default function StayInvoicePage() {
               inputMode="decimal"
               placeholder="blank = rate card"
             />
+            {amountProblem(totalOverride) ? (
+              <div style={{ fontSize: "0.78rem", color: "#C2562A", fontWeight: 600, marginTop: 4 }}>
+                {amountProblem(totalOverride)}
+              </div>
+            ) : null}
           </div>
           <div className="field">
             <label>Other charges (₹ before GST)</label>
@@ -251,6 +272,11 @@ export default function StayInvoicePage() {
               inputMode="decimal"
               placeholder="0"
             />
+            {amountProblem(extraCharges) ? (
+              <div style={{ fontSize: "0.78rem", color: "#C2562A", fontWeight: 600, marginTop: 4 }}>
+                {amountProblem(extraCharges)}
+              </div>
+            ) : null}
             <div className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>
               An event, a bonfire, transport. GST 18% is added on this amount.
               It prints as its own line.
