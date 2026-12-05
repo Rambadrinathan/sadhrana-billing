@@ -105,6 +105,11 @@ export default function StayInvoicePage() {
       ["Advance", advance],
     ].find(([, v]) => amountProblem(v));
     if (unreadable) return setError(`${unreadable[0]}: ${amountProblem(unreadable[1])}`);
+    if (parseAmount(extraNote) !== null) {
+      return setError(
+        `"${extraNote.trim()}" is in the name box for other charges. Put the room price in "Or agreed total for the stay", or the charge in "Other charges".`
+      );
+    }
     if (isB2b) {
       if (!buyerCompany.trim()) {
         return setError("Company booking: enter the company name to bill to");
@@ -283,15 +288,23 @@ export default function StayInvoicePage() {
             </div>
           </div>
           <div className="field">
-            <label>Printed on the invoice as</label>
+            <label>Name of the other charge, in words</label>
             <input
               value={extraNote}
               onChange={(e) => setExtraNote(e.target.value)}
-              placeholder="EVENT"
+              placeholder="EVENT, BONFIRE, TRANSPORT"
             />
             <div className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>
               Leave this blank and the line says EVENT.
             </div>
+            {parseAmount(extraNote) !== null ? (
+              <div style={{ fontSize: "0.8rem", color: "#C2562A", fontWeight: 600, marginTop: 4 }}>
+                This box is for words, not an amount. To charge{" "}
+                {formatInr(parseAmount(extraNote))} for the room, put it in &quot;Or agreed
+                total for the stay&quot; above. For another charge, put it in &quot;Other
+                charges&quot;.
+              </div>
+            ) : null}
           </div>
           {nightlyRate && totalOverride ? (
             <div style={{ fontSize: "0.8rem", color: "#C2562A", fontWeight: 600 }}>
