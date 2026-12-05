@@ -26,7 +26,7 @@ create table if not exists bills (
   tax_total numeric(12,2) not null default 0,
   grand_total numeric(12,2) not null default 0,
   status text not null default 'unpaid' check (status in ('unpaid', 'paid', 'void')),
-  payment_mode text check (payment_mode is null or payment_mode in ('upi', 'cash', 'card')),
+  payment_mode text check (payment_mode is null or payment_mode in ('upi', 'cash', 'card', 'online')),
   paid_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

@@ -125,7 +125,7 @@ export default function PaymentActions({ bill, busy, onPaid }) {
       </div>
 
       <div className="chip-row" style={{ marginBottom: 10 }}>
-        {["upi", "cash", "card"].map((m) => (
+        {["upi", "cash", "card", "online"].map((m) => (
           <button
             key={m}
             type="button"
